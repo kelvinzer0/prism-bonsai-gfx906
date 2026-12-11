@@ -1,0 +1,6 @@
+| model                          |       size |     params | backend    | ngl | threads | n_batch | n_ubatch | type_k | type_v |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | ------: | -------: | -----: | -----: | --: | --------------: | -------------------: |
+| qwen35 27B PTQ1_0 - 1.75 bpw ternary (group 128) |   5.79 GiB |    27.32 B | ROCm       |  99 |       4 |    1024 |      256 |   q4_0 |   q4_0 |   1 |          pp2048 |        135.25 ± 0.23 |
+| qwen35 27B PTQ1_0 - 1.75 bpw ternary (group 128) |   5.79 GiB |    27.32 B | ROCm       |  99 |       4 |    1024 |      256 |   q4_0 |   q4_0 |   1 |           tg256 |         20.39 ± 0.01 |
+
+build: unknown (0)
