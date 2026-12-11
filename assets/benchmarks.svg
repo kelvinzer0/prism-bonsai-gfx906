@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#16213c"/>
+    </linearGradient>
+    <linearGradient id="prefill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="decode" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0891b2"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="430" fill="url(#bg)"/>
+  <rect x="24" y="24" width="1152" height="382" rx="18" fill="none" stroke="#2b3a5f" stroke-width="2"/>
+
+  <text x="60" y="82" font-size="46" font-weight="700" fill="#f1f5f9">PRISM LLAMA x RADEON VII</text>
+  <text x="62" y="118" font-size="22" fill="#93b8dd">Ternary-Bonsai-2.5-27B - HIP/ROCm gfx906 - Vega20 16 GB HBM2</text>
+
+  <!-- badges -->
+  <g font-size="15" font-weight="600">
+    <rect x="60" y="138" width="128" height="30" rx="15" fill="#1e293b" stroke="#22d3ee"/>
+    <text x="124" y="158" text-anchor="middle" fill="#a5f3fc">16 GB HBM2</text>
+    <rect x="200" y="138" width="142" height="30" rx="15" fill="#1e293b" stroke="#22d3ee"/>
+    <text x="271" y="158" text-anchor="middle" fill="#a5f3fc">CTX 65536</text>
+    <rect x="354" y="138" width="196" height="30" rx="15" fill="#1e293b" stroke="#f59e0b"/>
+    <text x="452" y="158" text-anchor="middle" fill="#fde68a">PTQ1_0 TERNARY</text>
+    <rect x="562" y="138" width="158" height="30" rx="15" fill="#1e293b" stroke="#34d399"/>
+    <text x="641" y="158" text-anchor="middle" fill="#6ee7b7">100W POWER CAP</text>
+  </g>
+
+  <!-- bars: scale 203.3 t/s -> 560 px -->
+  <g font-size="19" fill="#cbd5e1">
+    <text x="60" y="212">Prefill bench (ub2048)</text>
+    <rect x="360" y="192" width="560" height="26" rx="6" fill="url(#prefill)"/>
+    <text x="934" y="212" font-weight="700" fill="#fde68a">203.3 t/s</text>
+
+    <text x="60" y="268">Prefill live @100W</text>
+    <rect x="360" y="248" width="385" height="26" rx="6" fill="url(#prefill)" opacity="0.72"/>
+    <text x="759" y="268" font-weight="700" fill="#fde68a">139.7 t/s</text>
+
+    <text x="60" y="324">Decode bench (tg256)</text>
+    <rect x="360" y="304" width="78" height="26" rx="6" fill="url(#decode)"/>
+    <text x="452" y="324" font-weight="700" fill="#a5f3fc">28.4 t/s</text>
+
+    <text x="60" y="380">Decode live @100W</text>
+    <rect x="360" y="360" width="55" height="26" rx="6" fill="url(#decode)" opacity="0.72"/>
+    <text x="429" y="380" font-weight="700" fill="#a5f3fc">19.9 t/s</text>
+  </g>
+
+  <text x="60" y="408" font-size="14" fill="#64748b">tokens/sec - llama-bench pp2048/tg256 + live chat API (@100W cap) - details in BENCHMARKS.md</text>
+</svg>

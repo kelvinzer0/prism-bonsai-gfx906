@@ -4,6 +4,8 @@ Private backup of a tuned PrismML llama.cpp (commit `03ec600`) running
 `Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP` on a **Radeon VII (Vega20, gfx906)**
 under ROCm/HIP, plus local gfx906 patches and deployment units.
 
+![Benchmarks](assets/benchmarks.svg)
+
 ## Hardware / software
 
 | Component | Value |
@@ -80,6 +82,45 @@ problem first, not a model problem.
 - Env-gated in-code undervolt hook (above, default off)
 
 See `patches/` for cumulative patch files.
+
+## Production launch args (spilled in full)
+
+Verbatim from `deploy/prism-llama.service` (`WorkingDirectory=/opt/prism-hip`, runs as root):
+
+```ini
+Environment="LD_LIBRARY_PATH=/opt/prism-hip"
+Environment="LLAMA_ATTN_ROT_DISABLE=1"
+Environment="HSA_XNACK=0"
+```
+
+```bash
+/opt/prism-hip/llama-server \
+  -m /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP.gguf \
+  --alias bonsai,bonsai-2.5-27b,Ternary-Bonsai-2.5-27B-MTP \
+  --host 0.0.0.0 --port 8001 --jinja \
+  --no-reasoning-preserve --reasoning off \
+  -np 1 --flash-attn on -ngl 99 \
+  --threads -1 --threads-batch -1 \
+  -c 65536 -b 2048 -ub 2048 \
+  -ctk q4_0 -ctv q4_0 \
+  --kv-mean-center /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP-kv-bias.gguf \
+  --mmproj /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf \
+  --no-mmproj-offload \
+  --spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-p-min 0.1 \
+  --spec-draft-type-k q4_0 --spec-draft-type-v q4_0 --spec-draft-n-ubatch 8 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 \
+  --load-mode none --keep 8192 \
+  --lora-scaled /mnt/models/colibri-models/bonsai-2.5-27b/bonsai25-opencode-v4b7-sft-ep1-r8-f16.gguf:0.5 \
+  --presence-penalty 1.5 \
+  --reasoning-budget 1024 \
+  --reasoning-budget-message "Thinking budget exhausted: stop reasoning now and emit the tool call or final answer." \
+  --image-max-tokens 1024
+```
+
+Key points: ctx 65536 with `-b/-ub 2048`, q4_0 KV cache plus a self-calibrated
+`--kv-mean-center` bias file, Q8_0 mmproj kept on CPU (`--no-mmproj-offload`),
+MTP draft capped at ubatch 8 (larger draft ubatches fault on gfx906), LoRA v4b7
+at scale 0.5, reasoning off with presence-penalty 1.5 to match the adapter regime.
 
 ## Deploy
 
