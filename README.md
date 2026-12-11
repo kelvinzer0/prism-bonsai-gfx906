@@ -28,8 +28,10 @@ under ROCm/HIP, plus local gfx906 patches and deployment units.
 | + mmvq GCN geometry (iter2/iter3) | 135.2 | 26.34 | warp-per-row decode |
 | + DPP warp reductions | 134.99 | 26.90 | DPP instead of `ds_bpermute` LDS roundtrips |
 | + PTQ1 AOS_ISUM exact-sum | 135.11 (ub256) | 28.43 | drops `sumu` dp4a recomputation |
-| ub1024 (10% step) | 186.02 | — | prefill scales with ubatch |
-| **ub2048 (production)** | **203.29** | — | +9.3% prefill vs ub1024 |
+| ub1024 | 149.30 | 24.83 | @100W cap (was 186.02 pp @150W) |
+| **ub2048 (production)** | **159.58** | **24.71** | @100W cap; +6.9% prefill vs ub1024 (was 203.29 pp @150W) |
+
+Note: ub1024/ub2048 rows re-measured @100W cap on 2026-12-12; earlier rows were measured @150W cap.
 
 Live server measurements (chat API, draft MTP + LoRA active):
 

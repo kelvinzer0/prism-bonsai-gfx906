@@ -26,7 +26,7 @@ from this session's runs; raw `llama-bench` outputs are in `benchmarks/raw/`.
 | HIP baseline (our build, ROCm 5.7) | 135.17 ± 0.17 | 20.51 ± 0.01 | DP4a/sdot4 path |
 | HIP + Vega MMQ tile config (milpster cherry-pick) | 135.25 ± 0.23 | 20.39 ± 0.01 | neutral for PTQ1_0 |
 | HIP + Vulkan warptile experiment (GCN 128x128) | 80.30 ± 0.06 | 29.42 ± 0.12 | Vulkan build, neutral, reverted |
-| HIP mmvq iter1: GCN 4 warps / 2 rows | — | 14.59 ± 0.00 | **regression**, rejected |
+| HIP mmvq iter1: GCN 4 warps / 2 rows | not measured | 14.59 ± 0.00 | **regression**, rejected |
 | HIP mmvq iter2: GCN 1 warp / 1 row | 135.18 ± 0.25 | 25.71 ± 0.00 | +26% decode vs baseline |
 | **HIP mmvq iter3: warp-per-row 4 warps (deployed)** | **135.52 ± 0.19** | **26.34 ± 0.02** | +29% decode vs baseline |
 | HIP mmvq iter4: warp-per-row 8 warps | 135.14 ± 0.21 | 26.19 ± 0.01 | rejected (below iter3) |
@@ -45,7 +45,7 @@ from this session's runs; raw `llama-bench` outputs are in `benchmarks/raw/`.
 
 | Variant | pp2048 | tg256 | Verdict |
 |---|---:|---:|---|
-| Baseline | 80.90 | 29.46 | — |
+| Baseline | 80.90 | 29.46 | reference (stock env) |
 | `GGML_VK_ASYNC_USE_TRANSFER_QUEUE=1` (SDMA) | 80.61 | 29.32 | neutral |
 | `GGML_VK_ALLOW_GRAPHICS_QUEUE=1` | 78.89 | 28.54 | worse |
 | `RADV_PERFTEST=aco` | 80.09 | 29.33 | neutral |
@@ -119,7 +119,8 @@ Notes (2026-12-12): q4_0/q4_1 MUL_MAT ERR=inf failures and a mul_mat_q
 pre-existing on this build (reproduced with the pre-isum production lib);
 PTQ1_0 paths are unaffected.
 
-| HIP ub2048 prefill | 203.29 ± 0.17 | — | ub1024 was 186.02; now production (`-b 2048 -ub 2048`) |
+| HIP ub1024 @100W cap | 149.30 ± 0.21 | 24.83 ± 0.02 | pp was 186.02 @150W cap |
+| HIP ub2048 (production) @100W cap | 159.58 ± 0.08 | 24.71 ± 0.04 | pp was 203.29 @150W cap; `-b 2048 -ub 2048` |
 | Live server @150W cap | 175.7 prefill (3.5k tok warm) | 22.9–23.7 decode | chat API, draft+LoRA active |
 | Live server @100W cap | 139.7 prefill (5.1k tok) | 19.9 decode | persistent cap now 100W; GPU 44–46 °C under load |
 
