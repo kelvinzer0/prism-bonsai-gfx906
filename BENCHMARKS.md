@@ -110,3 +110,11 @@ same flags plus `-G Ninja -DGGML_VULKAN=ON`.
 Local source patches vs upstream `03ec600` are in `patches/all-local-patches.patch`
 (ROCm 5.7 compatibility, Vega MMQ config, PTQ1 multi-column HIP kernel, GCN MMVQ
 launch geometry) and were applied by the scripts in `patches/scripts/`.
+
+| HIP + DPP warp reductions (GGC DPP exchange instead of ds_bpermute/LDS) | 134.99 ± 0.20 | 26.90 ± 0.01 | test-backend-ops 275/275; deployed to /opt/prism-hip |
+| HIP + PTQ1 AOS_ISUM exact activation sum (drop sumu dp4a recompute in vec_dot) | 135.11 ± 0.15 | 28.43 ± 0.01 | test-backend-ops MUL_MAT ptq1_0 255/255; mirror test exact; deployed |
+
+Notes (2026-12-12): q4_0/q4_1 MUL_MAT ERR=inf failures and a mul_mat_q
+"no device code for arch 1300" abort in full test-backend-ops runs are
+pre-existing on this build (reproduced with the pre-isum production lib);
+PTQ1_0 paths are unaffected.

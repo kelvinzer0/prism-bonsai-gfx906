@@ -3467,7 +3467,7 @@ static int ggml_cuda_try_fwht_q8(ggml_backend_cuda_context & ctx, const ggml_cgr
     // same (type, ncols, ids) -> layout and padding as ggml_cuda_mul_mat_vec_q
     layout     = ggml_cuda_q8_1_layout_host(wtype, (int) ncols, false);
     if (layout != GGML_CUDA_Q8_1_AOS && layout != GGML_CUDA_Q8_1_PT && layout != GGML_CUDA_Q8_1_SOA_ISUM &&
-            layout != GGML_CUDA_Q8_1_PQ2) {
+            layout != GGML_CUDA_Q8_1_PQ2 && layout != GGML_CUDA_Q8_1_AOS_ISUM) {
         return 0;
     }
     ne0_padded = GGML_PAD(K, MATRIX_ROW_PADDING);

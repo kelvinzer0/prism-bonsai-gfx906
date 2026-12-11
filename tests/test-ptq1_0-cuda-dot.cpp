@@ -71,7 +71,6 @@ static inline float vec_dot_ptq1_0_q8_1_vec(const void* vbq, const block_q8_1* b
                                             const int& kbx, const int& iqs, int * diff) {
     const block_ptq1_0 * bq = (const block_ptq1_0 *) vbq + kbx;
     int sumi[4] = { 0, 0, 0, 0 };
-    int sumu[4] = { 0, 0, 0, 0 };
     const uint32_t * qs32 = (const uint32_t *) bq->qs;
     for (int w = 0; w < 4; ++w) {
         uint32_t v_lo = hip_perm(0, qs32[w], 0x0C010C00);
@@ -83,7 +82,6 @@ static inline float vec_dot_ptq1_0_q8_1_vec(const void* vbq, const block_q8_1* b
             const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
             const int q = (int) hip_perm(w_hi, w_lo, 0x07050301);
             sumi[e >> 5] += ggml_cuda_dp4a(q, u, 0);
-            sumu[e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
         }
     }
     for (int w = 0; w < 2; ++w) {
@@ -96,7 +94,6 @@ static inline float vec_dot_ptq1_0_q8_1_vec(const void* vbq, const block_q8_1* b
             const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
             const int q = (int) hip_perm(w_hi, w_lo, 0x07050301);
             sumi[e >> 5] += ggml_cuda_dp4a(q, u, 0);
-            sumu[e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
         }
     }
     for (int h = 0; h < 2; ++h) {
@@ -108,13 +105,14 @@ static inline float vec_dot_ptq1_0_q8_1_vec(const void* vbq, const block_q8_1* b
             const int e      = 120 + t * 2 + h;
             const int a      = (int) bq8_1[iqs + (e >> 5)].qs[e & 31];
             sumi[e >> 5] += q * a;
-            sumu[e >> 5] += a;
         }
     }
     float acc = 0.0f;
     for (int k = 0; k < 4; ++k) {
-        if (diff) diff[k] = sumi[k] - sumu[k];
-        acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[k] - sumu[k]);
+        // AOS_ISUM: ds.hi bits carry the exact int16 sum of the 32 q8 values.
+        int16_t isum16; memcpy(&isum16, &bq8_1[iqs + k].ds.hi, sizeof(isum16));
+        if (diff) diff[k] = sumi[k] - (int) isum16;
+        acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[k] - (int) isum16);
     }
     return (float) bq->d * acc;
 }
@@ -147,6 +145,7 @@ int main(void) {
         for (int b=0;b<4;++b) {
             y[b].ds.lo = 0.005f + (rnd()%1000)/80000.0f; y[b].ds.hi = 0.f;
             for (int i=0;i<32;++i) y[b].qs[i]=(int8_t)((int)(rnd()%255)-127);
+            { int s=0; for (int i=0;i<32;++i) s += y[b].qs[i]; const int16_t s16=(int16_t)s; memcpy(&y[b].ds.hi, &s16, sizeof(s16)); }
         }
 
         float wf[QK_PTQ1_0]; ref_dequant(&w, wf);
@@ -217,6 +216,7 @@ int main(void) {
             for (int b = 0; b < 4; ++b) {
                 y[b].ds.lo = 0.02f; y[b].ds.hi = 0.f;
                 for (int i = 0; i < 32; ++i) y[b].qs[i] = (int8_t) ((i * 7 + b * 13 + v) % 251 - 125);
+                { int s=0; for (int i=0;i<32;++i) s += y[b].qs[i]; const int16_t s16=(int16_t)s; memcpy(&y[b].ds.hi, &s16, sizeof(s16)); }
             }
             float wf[QK_PTQ1_0]; ref_dequant(&w, wf);
             int vec_diff[4];

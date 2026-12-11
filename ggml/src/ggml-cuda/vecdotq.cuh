@@ -955,7 +955,6 @@ static __device__ __forceinline__ float vec_dot_ptq1_0_q8_1(const void * __restr
     // Host mirror of this branch lives in tests/test-ptq1_0-cuda-dot.cpp; update both together.
     const block_ptq1_0 * bq      = (const block_ptq1_0 *) vbq + kbx;
     int                  sumi[4] = { 0, 0, 0, 0 };
-    int                  sumu[4] = { 0, 0, 0, 0 };
 
     // Four packed bytes advance in the low bytes of 16-bit lanes, so one 32-bit multiply steps four trit streams at once (3*255 < 2^16, no cross-lane carry).
     // Digits come out as {0,1,2}; the -1 folds into the activation sums, which a per-byte subtract cannot do borrow-free.
@@ -978,7 +977,6 @@ static __device__ __forceinline__ float vec_dot_ptq1_0_q8_1(const void * __restr
             const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
             const int q = (int) __builtin_amdgcn_perm(w_hi, w_lo, 0x07050301);
             sumi[e >> 5] += ggml_cuda_dp4a(q, u, 0);
-            sumu[e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
         }
     }
 
@@ -998,7 +996,6 @@ static __device__ __forceinline__ float vec_dot_ptq1_0_q8_1(const void * __restr
             const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
             const int q = (int) __builtin_amdgcn_perm(w_hi, w_lo, 0x07050301);
             sumi[e >> 5] += ggml_cuda_dp4a(q, u, 0);
-            sumu[e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
         }
     }
 
@@ -1013,14 +1010,15 @@ static __device__ __forceinline__ float vec_dot_ptq1_0_q8_1(const void * __restr
             const int e      = 120 + t * 2 + h;
             const int a      = (int) bq8_1[iqs + (e >> 5)].qs[e & 31];
             sumi[e >> 5] += q * a;
-            sumu[e >> 5] += a;
         }
     }
 
     float acc = 0.0f;
 #    pragma unroll
     for (int k = 0; k < 4; ++k) {
-        acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[k] - sumu[k]);
+        // GGML_CUDA_Q8_1_AOS_ISUM: ds.y carries the exact int16 sum of the 32 q8 values.
+        const int isum = (int) __half_as_short(__high2half(bq8_1[iqs + k].ds));
+        acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[k] - isum);
     }
     return (float) bq->d * acc;
 #elif defined(GGML_USE_MUSA)
@@ -1100,13 +1098,11 @@ static __device__ __forceinline__ void vec_dot_ptq1_0_q8_1_multi_hip(const void 
                                                                      float *                              result) {
     const block_ptq1_0 * bq = (const block_ptq1_0 *) vbq + kbx;
     int sumi[ncols_dst][4];
-    int sumu[ncols_dst][4];
 #pragma unroll
     for (int j = 0; j < ncols_dst; ++j) {
 #pragma unroll
         for (int k = 0; k < 4; ++k) {
             sumi[j][k] = 0;
-            sumu[j][k] = 0;
         }
     }
     const uint32_t * qs32 = (const uint32_t *) bq->qs;
@@ -1128,7 +1124,6 @@ static __device__ __forceinline__ void vec_dot_ptq1_0_q8_1_multi_hip(const void 
                 const block_q8_1 * bq8_1 = y_col0 + j * stride_col_y;
                 const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
                 sumi[j][e >> 5] += ggml_cuda_dp4a(q, u, 0);
-                sumu[j][e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
             }
         }
     }
@@ -1150,7 +1145,6 @@ static __device__ __forceinline__ void vec_dot_ptq1_0_q8_1_multi_hip(const void 
                 const block_q8_1 * bq8_1 = y_col0 + j * stride_col_y;
                 const int u = get_int_b4(bq8_1[iqs + (e >> 5)].qs, (e & 31) >> 2);
                 sumi[j][e >> 5] += ggml_cuda_dp4a(q, u, 0);
-                sumu[j][e >> 5] += ggml_cuda_dp4a(0x01010101, u, 0);
             }
         }
     }
@@ -1168,7 +1162,6 @@ static __device__ __forceinline__ void vec_dot_ptq1_0_q8_1_multi_hip(const void 
                 const block_q8_1 * bq8_1 = y_col0 + j * stride_col_y;
                 const int a = (int) bq8_1[iqs + (e >> 5)].qs[e & 31];
                 sumi[j][e >> 5] += q * a;
-                sumu[j][e >> 5] += a;
             }
         }
     }
@@ -1178,7 +1171,8 @@ static __device__ __forceinline__ void vec_dot_ptq1_0_q8_1_multi_hip(const void 
         float acc = 0.0f;
 #pragma unroll
         for (int k = 0; k < 4; ++k) {
-            acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[j][k] - sumu[j][k]);
+            const int isum = (int) __half_as_short(__high2half(bq8_1[iqs + k].ds));
+            acc += __low2float(bq8_1[iqs + k].ds) * (float) (sumi[j][k] - isum);
         }
         result[j] = (float) bq->d * acc;
     }

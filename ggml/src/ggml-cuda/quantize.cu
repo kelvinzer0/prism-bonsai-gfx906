@@ -185,6 +185,18 @@ static __global__ void quantize_q8_1(
         return;
     }
 
+    if constexpr (layout == GGML_CUDA_Q8_1_AOS_ISUM) {
+        int isum = q;
+        isum = warp_reduce_sum<QK8_1>(isum);
+        y[ib].qs[iqs] = q;
+        if (iqs > 0) {
+            return;
+        }
+        // |isum| <= 32*127 fits int16; keep the raw bits in the half slot (HIP-only layout).
+        y[ib].ds = make_half2(__float2half(d), __short_as_half((short) isum));
+        return;
+    }
+
     y[ib].qs[iqs] = q;
 
     if (iqs > 0) {
@@ -297,6 +309,15 @@ static __global__ void fwht_quantize_q8_1(
                 const half2 ds = make_half2(__float2half(d), __short_as_half((short) isum));
                 yw[col_base + ggml_cuda_ptq1_q8_word(ib_col, 8)] = *reinterpret_cast<const int32_t *>(&ds);
             }
+        } else if constexpr (layout == GGML_CUDA_Q8_1_AOS_ISUM) {
+            int isum = q;
+            isum = warp_reduce_sum<QK8_1>(isum);
+            block_q8_1 * y = (block_q8_1 *) vy;
+            const int64_t ib = (row * ne0 + i0) / QK8_1;
+            y[ib].qs[iqs] = q;
+            if (iqs == 0) {
+                y[ib].ds = make_half2(__float2half(d), __short_as_half((short) isum));
+            }
         } else {
             block_q8_1 * y = (block_q8_1 *) vy;
             const int64_t ib = (row * ne0 + i0) / QK8_1;
@@ -326,6 +347,7 @@ static void fwht_quantize_launch_nt(
     switch (layout) {
         case GGML_CUDA_Q8_1_PT:       FWHT_Q_LAUNCH(GGML_CUDA_Q8_1_PT);       break;
         case GGML_CUDA_Q8_1_SOA_ISUM: FWHT_Q_LAUNCH(GGML_CUDA_Q8_1_SOA_ISUM); break;
+        case GGML_CUDA_Q8_1_AOS_ISUM: FWHT_Q_LAUNCH(GGML_CUDA_Q8_1_AOS_ISUM); break;
         case GGML_CUDA_Q8_1_PQ2:      FWHT_Q_LAUNCH(GGML_CUDA_Q8_1_PQ2);      break;
         default:                      FWHT_Q_LAUNCH(GGML_CUDA_Q8_1_AOS);      break;
     }
@@ -958,6 +980,9 @@ void quantize_row_q8_1_cuda(
             break;
         case GGML_CUDA_Q8_1_Q1B:
             ggml_cuda_kernel_launch(quantize_q8_1<GGML_CUDA_Q8_1_Q1B>, launch_params, x, vy, ne00, s01, s02, s03, ne0, ne1, ne2_fastdiv);
+            break;
+        case GGML_CUDA_Q8_1_AOS_ISUM:
+            ggml_cuda_kernel_launch(quantize_q8_1<GGML_CUDA_Q8_1_AOS_ISUM>, launch_params, x, vy, ne00, s01, s02, s03, ne0, ne1, ne2_fastdiv);
             break;
         default:
             ggml_cuda_kernel_launch(quantize_q8_1<GGML_CUDA_Q8_1_AOS>, launch_params, x, vy, ne00, s01, s02, s03, ne0, ne1, ne2_fastdiv);
