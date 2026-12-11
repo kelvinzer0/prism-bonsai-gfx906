@@ -6,15 +6,12 @@ under ROCm/HIP, plus local gfx906 patches and deployment units.
 
 ![Benchmarks](assets/benchmarks.svg)
 
-> **Owner note:** "menurut saya ini model yang tepat dan stabil, saya
-> membuktikan bisa menggunakan manfaat dari perangkat usang"
->
-> Translation: in my view this is the right and stable model for this host,
-> and proof that obsolete hardware can still be put to good use. The Radeon
-> VII is a 2019 Vega20 card with no matrix cores and an old ROCm stack, yet
-> with the right ternary model (PTQ1_0, fits comfortably in 16 GB) and tuned
-> gfx906 kernels it runs daily agentic work stably within a 100W cap. Model
-> fit matters more than chasing newer hardware.
+> **Owner note:** This is the right and stable model for this host, and proof
+> that obsolete hardware can still be put to good use. The Radeon VII is a
+> 2019 Vega20 card with no matrix cores and an old ROCm stack, yet with the
+> right ternary model (PTQ1_0, fits comfortably in 16 GB) and tuned gfx906
+> kernels it runs daily agentic work stably within a 100W cap. Model fit
+> matters more than chasing newer hardware.
 
 ## Hardware / software
 
