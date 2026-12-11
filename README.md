@@ -104,7 +104,7 @@ Environment="HSA_XNACK=0"
 
 ```bash
 /opt/prism-hip/llama-server \
-  -m /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP.gguf \
+  -m /mnt/models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP.gguf \
   --alias bonsai,bonsai-2.5-27b,Ternary-Bonsai-2.5-27B-MTP \
   --host 0.0.0.0 --port 8001 --jinja \
   --no-reasoning-preserve --reasoning off \
@@ -112,14 +112,14 @@ Environment="HSA_XNACK=0"
   --threads -1 --threads-batch -1 \
   -c 65536 -b 2048 -ub 2048 \
   -ctk q4_0 -ctv q4_0 \
-  --kv-mean-center /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP-kv-bias.gguf \
-  --mmproj /mnt/models/colibri-models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf \
+  --kv-mean-center /mnt/models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-Uncensored-PTQ1_0-MTP-kv-bias.gguf \
+  --mmproj /mnt/models/bonsai-2.5-27b/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf \
   --no-mmproj-offload \
   --spec-type draft-mtp --spec-draft-n-max 3 --spec-draft-p-min 0.1 \
   --spec-draft-type-k q4_0 --spec-draft-type-v q4_0 --spec-draft-n-ubatch 8 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 \
   --load-mode none --keep 8192 \
-  --lora-scaled /mnt/models/colibri-models/bonsai-2.5-27b/bonsai25-opencode-v4b7-sft-ep1-r8-f16.gguf:0.5 \
+  --lora-scaled /mnt/models/bonsai-2.5-27b/bonsai25-opencode-v4b7-sft-ep1-r8-f16.gguf:0.5 \
   --presence-penalty 1.5 \
   --reasoning-budget 1024 \
   --reasoning-budget-message "Thinking budget exhausted: stop reasoning now and emit the tool call or final answer." \

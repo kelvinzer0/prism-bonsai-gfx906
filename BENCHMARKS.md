@@ -1,6 +1,6 @@
 # Benchmark — Radeon VII (gfx906) + PrismML Ternary-Bonsai-2.5-27B
 
-Measured 2026-12-10/11 on host `192.168.20.10` (Debian 13). All numbers below are
+Measured 2026-12-10/11 on a LAN host (Debian 13). All numbers below are
 from this session's runs; raw `llama-bench` outputs are in `benchmarks/raw/`.
 
 ## Hardware / software

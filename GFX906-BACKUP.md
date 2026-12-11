@@ -1,6 +1,6 @@
 # PrismML llama.cpp snapshot — gfx906/HIP local patches (backup)
 
-Backup of the PrismML llama.cpp fork as deployed on 192.168.20.10
+Backup of the PrismML llama.cpp fork as deployed on the LAN host
 (Radeon VII / Vega 20, gfx906) on 2026-12-10/11, including all local patches
 that are **not** in the upstream repository.
 
