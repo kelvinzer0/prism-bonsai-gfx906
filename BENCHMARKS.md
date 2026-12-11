@@ -118,3 +118,13 @@ Notes (2026-12-12): q4_0/q4_1 MUL_MAT ERR=inf failures and a mul_mat_q
 "no device code for arch 1300" abort in full test-backend-ops runs are
 pre-existing on this build (reproduced with the pre-isum production lib);
 PTQ1_0 paths are unaffected.
+
+| HIP ub2048 prefill | 203.29 ± 0.17 | — | ub1024 was 186.02; now production (`-b 2048 -ub 2048`) |
+| Live server @150W cap | 175.7 prefill (3.5k tok warm) | 22.9–23.7 decode | chat API, draft+LoRA active |
+| Live server @100W cap | 139.7 prefill (5.1k tok) | 19.9 decode | persistent cap now 100W; GPU 44–46 °C under load |
+
+Notes (2026-12-12): aggressive static undervolt (1801MHz@1050mV) showed ~0 measured
+gain and a slash-degeneration symptom in a later tool-call session; reverted to stock
+voltages (729/818/1130 mV) and moved undervolt into ggml-cuda init behind
+GGML_CUDA_UNDERVOLT (default off, readback-logged). Owner keeps the 100W cap:
+agentic workloads remain comfortable at ~20 t/s decode.

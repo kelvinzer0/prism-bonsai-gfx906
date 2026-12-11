@@ -1,0 +1,12 @@
+[Unit]
+Description=Cap Radeon VII board power at 150W
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/gpu-powercap.sh
+
+[Install]
+WantedBy=multi-user.target

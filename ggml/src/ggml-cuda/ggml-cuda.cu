@@ -248,7 +248,128 @@ static int ggml_cuda_parse_id(const char * devName) {
 }
 #endif // defined(GGML_USE_HIP)
 
+
+#if defined(GGML_USE_HIP)
+// Optional in-code GPU undervolt for the Vega-family sclk VDDC curve, applied once at backend
+// init. Controlled by GGML_CUDA_UNDERVOLT="1801:1050,1304:780" (freqMHz:mVolt pairs). Default
+// OFF (stock voltages). The resulting OD_VDDC_CURVE is read back and logged so the applied
+// curve is measured, not assumed. Any failure is non-fatal.
+#include <fstream>
+#include <unistd.h>
+static void ggml_cuda_apply_env_undervolt() {
+    const char * env = getenv("GGML_CUDA_UNDERVOLT");
+    if (env == nullptr || *env == '\0') {
+        return;
+    }
+    std::vector<std::pair<int, int>> want;
+    {
+        std::string s = env;
+        size_t pos = 0;
+        while (pos < s.size()) {
+            const size_t comma = s.find(',', pos);
+            const std::string tok = s.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
+            const size_t colon = tok.find(':');
+            if (colon != std::string::npos) {
+                want.emplace_back(atoi(tok.c_str()), atoi(tok.substr(colon + 1).c_str()));
+            }
+            if (comma == std::string::npos) {
+                break;
+            }
+            pos = comma + 1;
+        }
+    }
+    if (want.empty()) {
+        GGML_LOG_WARN("%s: ignoring invalid GGML_CUDA_UNDERVOLT=\"%s\"\n", __func__, env);
+        return;
+    }
+    // Locate pp_od_clk_voltage: prefer Radeon VII (PCI device 0x66af), else first card exposing OD.
+    std::string od_path;
+    std::string fallback;
+    for (int card = 0; card < 8; ++card) {
+        const std::string dev = "/sys/class/drm/card" + std::to_string(card) + "/device";
+        const std::string od  = dev + "/pp_od_clk_voltage";
+        if (access(od.c_str(), F_OK) != 0) {
+            continue;
+        }
+        if (fallback.empty()) {
+            fallback = od;
+        }
+        std::ifstream idf(dev + "/device");
+        std::string id;
+        idf >> id;
+        if (id == "0x66af") {
+            od_path = od;
+            break;
+        }
+    }
+    if (od_path.empty()) {
+        od_path = fallback;
+    }
+    if (od_path.empty() || access(od_path.c_str(), W_OK) != 0) {
+        GGML_LOG_WARN("%s: GGML_CUDA_UNDERVOLT set but pp_od_clk_voltage not writable; skipping\n", __func__);
+        return;
+    }
+    auto read_curve = [&]() {
+        std::vector<std::pair<int, int>> curve;   // (freqMHz, mV) in point order
+        std::ifstream f(od_path);
+        std::string line;
+        bool in_curve = false;
+        while (std::getline(f, line)) {
+            if (line.find("OD_VDDC_CURVE") != std::string::npos) {
+                in_curve = true;
+                continue;
+            }
+            if (!in_curve) {
+                continue;
+            }
+            if (line.find("OD_RANGE") != std::string::npos) {
+                break;
+            }
+            int idx = 0, mhz = 0, mv = 0;
+            if (sscanf(line.c_str(), "%d:%dMhz%dmV", &idx, &mhz, &mv) == 3) {
+                curve.emplace_back(mhz, mv);
+            }
+        }
+        return curve;
+    };
+    const std::vector<std::pair<int, int>> before = read_curve();
+    bool applied_any = false;
+    for (const auto & w : want) {
+        int point = -1;
+        for (size_t i = 0; i < before.size(); ++i) {
+            if (before[i].first == w.first) {
+                point = (int) i;
+                break;
+            }
+        }
+        if (point < 0) {
+            GGML_LOG_WARN("%s: GGML_CUDA_UNDERVOLT: no VDDC curve point at %d MHz, skipping\n", __func__, w.first);
+            continue;
+        }
+        std::ofstream ofs(od_path, std::ios::app);
+        ofs << "vc " << point << " " << w.first << " " << w.second << "\n";
+        ofs.close();
+        applied_any = true;
+    }
+    if (applied_any) {
+        std::ofstream ofs(od_path, std::ios::app);
+        ofs << "c\n";
+        ofs.close();
+    }
+    const std::vector<std::pair<int, int>> after = read_curve();
+    GGML_LOG_INFO("%s: GGML_CUDA_UNDERVOLT=\"%s\" applied via %s\n", __func__, env, od_path.c_str());
+    for (size_t i = 0; i < after.size(); ++i) {
+        const int before_mv = i < before.size() ? before[i].second : -1;
+        GGML_LOG_INFO("%s:   VDDC point %zu: %d MHz %d mV -> %d mV\n",
+                      __func__, i, after[i].first, before_mv, after[i].second);
+    }
+}
+#endif // defined(GGML_USE_HIP)
+
 static ggml_cuda_device_info ggml_cuda_init() {
+#if defined(GGML_USE_HIP)
+    ggml_cuda_apply_env_undervolt();
+#endif
     ggml_cuda_device_info info = {};
 
     cudaError_t err = cudaGetDeviceCount(&info.physical_device_count);
